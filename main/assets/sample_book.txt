@@ -1,0 +1,131 @@
+Welcome to NOTE4 Reader
+
+This short book is installed on first start so there is something to read straight away. Its first part is a guide; after that come a few short fables to try both reading modes on.
+
+THE BUTTONS
+
+The NOTE4 has three buttons. UP and DOWN are on the right side and the round OK button is on the front. A short press is a click. Holding a button for about a second is a long press.
+
+Everywhere in the menus, UP and DOWN move the highlight, OK opens the highlighted item, and a long press on OK goes back. Holding DOWN for three seconds powers the device off from any screen. After twenty minutes without a key press the reader also powers off by itself, and it remembers your page.
+
+PAGE READING
+
+Open a book from the Library. DOWN turns to the next page and UP turns back. Press OK for the book menu, where you can change the font size and line spacing, jump to a part of the book, or switch to speed reading. Hold UP to give the screen a full refresh if you see faint traces of earlier pages. Hold DOWN to switch to speed reading straight away.
+
+Page turns use the fast partial refresh. Every few pages the screen does one full refresh, which flashes briefly; this keeps the text crisp.
+
+SPEED READING
+
+Speed reading shows the book one word at a time at a fixed spot on the screen, marked by two small ticks. Your eyes stay still while the words come to you. The underlined letter in each word is its recognition point, slightly left of centre, where the eye naturally lands.
+
+Press OK to start and to pause. While playing, UP makes it faster and DOWN slower. While paused, UP steps back ten words and DOWN skips forward ten. Hold OK for the speed reading menu: set the speed, choose how many words appear per flash, step back a paragraph, or switch back to page reading. The position is shared between the two modes, so you can switch at any time and carry on from the same place.
+
+An e-paper screen needs a moment for every change, so very high speeds are limited by the panel. The pause screen shows the measured refresh time and the top speed it allows. Showing two or three words per flash lets you go faster than the panel could manage one word at a time.
+
+ADDING BOOKS
+
+Open Wi-Fi settings, choose Scan and choose network, pick your network and type its password with the on-screen keyboard. On the keyboard, UP and DOWN move one key, holding UP or DOWN jumps a whole row, OK types the highlighted key and holding OK finishes. The network is remembered and joined automatically at every start.
+
+Then open Upload books. The screen shows an address such as http://192.168.1.50/. Open it in a browser on a phone or computer on the same network and choose files. Plain text files are stored as they are. EPUB and FB2 books are turned into plain text by the browser before they are sent, which needs the browser to be online.
+
+The screen font covers English and Ukrainian (and Russian) letters, digits, punctuation, guillemets, dashes and the ellipsis. Accented Latin letters are shown without their accents.
+
+Enjoy your reading.
+
+
+FABLES FOR PRACTICE
+
+
+The Heron and the Clock
+
+A heron lived beside a mill pond where the miller kept a great clock on the wall of the mill. Every hour the clock struck, and every hour the heron flinched and missed the fish it had been watching.
+
+"That clock is my enemy," said the heron to a frog on a lily pad. "It always strikes at the very moment I am ready."
+
+The frog considered this. "The clock strikes the same way every hour," it said. "You have watched the water for years. Have you never watched the clock?"
+
+The heron had not. So the next morning it watched both. It saw the long hand creep toward the top, and it waited, and when the clock had finished striking it fished in peace.
+
+What we cannot change, we can at least learn to expect.
+
+
+The Two Lanterns
+
+Two lanterns hung at either end of a narrow bridge. One was polished every evening and burned bright and white. The other was old and dented, and its glass had turned the colour of weak tea.
+
+"Travellers must thank me," said the bright lantern. "They can see me from the far side of the valley."
+
+"They can," said the old lantern. "And then they walk toward you with your light in their eyes, and they cannot see the boards in front of their feet. It is my dim glow that shows them where the bridge begins."
+
+The keeper of the bridge, overhearing, did not polish the old lantern. But he did hang the bright one a little higher.
+
+Brilliance is not the same as usefulness, though the two can learn to work together.
+
+
+The Ant Who Counted
+
+An ant decided that it would be the most useful ant in the colony by counting every grain the others carried. It stood at the entrance all summer with a blade of grass, notching it for each grain.
+
+When autumn came, the queen asked how much food had been stored.
+
+"Eleven thousand four hundred and six grains," said the ant proudly. "I counted every one."
+
+"And how many did you carry?"
+
+The ant looked at its blade of grass, which was covered in notches, and at its own six feet, which were perfectly clean.
+
+Knowing the size of the work is worth something. Doing a share of it is worth more.
+
+
+The Fox and the Long Road
+
+A young fox set out to find the end of the road that ran past its den. It walked for a day and came to a town. It walked another day and came to a river. On the third day it came to a crossroads where four roads went off toward four horizons.
+
+An old tortoise was resting by the signpost.
+
+"Which of these is the end of the road?" asked the fox.
+
+"None of them," said the tortoise. "The road does not end. It only changes its name."
+
+The fox was disappointed for a moment. Then it looked back along the way it had come, at the town and the river and the fields it had never seen before, and decided that it did not mind.
+
+The journey is the part you keep.
+
+
+The Bell That Would Not Ring
+
+A small bell hung in a village tower beside a much larger one. The large bell rang for weddings and feasts and the turning of the hours. The small bell was never rung at all, and over the years it grew quiet and dusty and sure that it had no purpose.
+
+One winter night a storm broke the rope of the great bell, and a fire started in the bakery at the end of the street. The sexton climbed the tower in the dark and found only the small bell. He rang it with all his strength.
+
+Its voice was thin and high, nothing like the great bell. But it was a voice nobody had heard before, and every sleeper in the village woke at once, wondering what it meant. They ran out into the snow and put the fire out together.
+
+The next spring the great bell got a new rope. The small bell was rung only once a year after that, on the night of the fire, and the whole village came out to listen.
+
+A voice that is seldom heard is heard all the better when it is needed.
+
+
+БАЙКИ УКРАЇНСЬКОЮ
+
+
+Їжак і ґудзик
+
+Їжак знайшов на стежці блискучий ґудзик і вирішив, що це скарб. «Тепер я найбагатший у лісі», — сказав він і почав носити ґудзик на голках, щоб усі бачили.
+
+Сорока довго дивилася на нього з гілки, а тоді спитала: «Що ж ти купиш за свій скарб?»
+
+Їжак подумав. Ягід ґудзиком не нагодуєш, від дощу ним не сховаєшся, а взимку він не гріє. Увечері їжак тихенько віддав ґудзик сороці, а сам пішов збирати яблука на зиму.
+
+Не все, що блищить, має ціну; ціну має те, що потрібне.
+
+
+Бджола та вітер
+
+Вітер хвалився перед бджолою: «Я облітаю весь світ за день, а ти ледве долітаєш до найближчого саду».
+
+«Правда, — відповіла бджола. — Але ти повертаєшся з порожніми руками, а я — з медом».
+
+Вітер замовк і довго кружляв над полем, думаючи, чи справді швидкість важить більше, ніж користь. А бджола тим часом зробила ще сім рейсів.
+
+
+THE END

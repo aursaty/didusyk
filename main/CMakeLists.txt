@@ -1,0 +1,49 @@
+idf_component_register(
+    SRCS
+        "app_main.cc"
+        "board.cc"
+        "canvas.cc"
+        "display.cc"
+        "ui.cc"
+        "text_input.cc"
+        "settings.cc"
+        "wallclock.cc"
+        "wifi_manager.cc"
+        "wifi_app.cc"
+        "library.cc"
+        "text_source.cc"
+        "reader_app.cc"
+        "rsvp_app.cc"
+        "upload_app.cc"
+        "tea/sound.cc"
+        "tea/tea_api.cc"
+        "tea/tea_app.cc"
+        "kalaha/kalaha.cc"
+        "kalaha/kalaha_app.cc"
+        "routes/routes_app.cc"
+        "cards/cards_api.cc"
+        "cards/cards_store.cc"
+        "cards/cards_app.cc"
+    INCLUDE_DIRS "."
+    REQUIRES
+        zectrix_epd
+        esp_adc
+        esp_driver_gpio
+        esp_event
+        esp_http_client
+        esp_http_server
+        esp_driver_i2c
+        esp_driver_i2s
+        json
+        lwip
+        mbedtls
+        esp_netif
+        esp_timer
+        esp_wifi
+        nvs_flash
+        spiffs
+    EMBED_TXTFILES
+        "assets/sample_book.txt"
+)
+
+target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)
