@@ -61,6 +61,23 @@ const char* Str(const cJSON* o, const char* key) {
     return cJSON_IsString(v) ? v->valuestring : nullptr;
 }
 
+// "YYYY-MM-DDTHH:MM:SS" plus "Z" or "+00:00" (the server sends UTC) as
+// seconds since the epoch; 0 if it doesn't parse.
+time_t ParseUtc(const char* iso) {
+    int y, mo, d, h, mi, s;
+    if (iso == nullptr || std::sscanf(iso, "%4d-%2d-%2dT%2d:%2d:%2d", &y, &mo, &d, &h, &mi, &s) != 6) {
+        return 0;
+    }
+    // Days from 1970-01-01 to y-mo-d in the proleptic Gregorian calendar.
+    y -= mo <= 2;
+    const int era = (y >= 0 ? y : y - 399) / 400;
+    const int yoe = y - era * 400;
+    const int doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    const long days = era * 146097L + doe - 719468;
+    return static_cast<time_t>(days * 86400L + h * 3600L + mi * 60L + s);
+}
+
 // One HTTPS round trip; returns the status code, -1 when no answer came back.
 int Request(const char* method, const std::string& path, const std::string& body, bool auth,
             std::string* resp) {
@@ -211,9 +228,10 @@ ApiErr PollPairing(const std::string& poll_token) {
     return ok ? ApiErr::kOk : ApiErr::kOther;
 }
 
-ApiErr FetchSession(std::string* raw_body) {
+ApiErr FetchSession(std::string* raw_body, bool extra) {
     std::string resp;
-    const int code = Request("GET", "/api/v1/session", "", true, &resp);
+    const int code =
+        Request("GET", extra ? "/api/v1/session?extra=true" : "/api/v1/session", "", true, &resp);
     const ApiErr e = ToErr(code);
     if (e == ApiErr::kOk) {
         *raw_body = std::move(resp);
@@ -244,7 +262,7 @@ ApiErr PostReviews(const std::vector<Pending>& batch) {
     return ToErr(code);
 }
 
-bool ParseSession(const std::string& raw, std::vector<Card>* out) {
+bool ParseSession(const std::string& raw, std::vector<Card>* out, time_t* ends_at) {
     UseSpiramForJson();
     cJSON* json = cJSON_Parse(raw.c_str());
     if (json == nullptr) {
@@ -254,6 +272,9 @@ bool ParseSession(const std::string& raw, std::vector<Card>* out) {
     if (!cJSON_IsArray(list)) {
         cJSON_Delete(json);
         return false;
+    }
+    if (ends_at != nullptr) {
+        *ends_at = ParseUtc(Str(json, "ends_at"));
     }
     out->clear();
     const cJSON* item = nullptr;

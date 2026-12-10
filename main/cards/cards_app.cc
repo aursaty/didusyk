@@ -1,5 +1,6 @@
 // Cards: BlaBlaCards flashcard review, offline with sync to cards.heritage.red.
 #include <cstdint>
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -135,34 +136,8 @@ ApiErr SyncPending() {
     return e;
 }
 
-// Today's cards: fresh from the server when online, else the copy saved in
-// flash. Cards already answered "knew it" here but not yet uploaded are left
-// out. False (after telling the user) when there is nothing to review with.
-bool OpenSession(std::vector<cards::Card>* queue) {
-    bool loaded = false;
-    if (WifiManager::Get().IsConnected()) {
-        WaitForClock();
-        Busy("Getting today's cards...");
-        std::string raw;
-        // A refused key that wasn't renewed means no fetch either.
-        if (SyncPending() != ApiErr::kUnauthorized) {
-            ApiErr e = cards::FetchSession(&raw);
-            if (e == ApiErr::kUnauthorized && PairScreen()) {
-                e = cards::FetchSession(&raw);
-            }
-            if (e == ApiErr::kOk && cards::ParseSession(raw, queue)) {
-                cards::store::SaveSession(raw);
-                loaded = true;
-            }
-        }
-    }
-    if (!loaded) {
-        std::string raw;
-        if (!cards::store::LoadSession(&raw) || !cards::ParseSession(raw, queue)) {
-            ui::Message("Cards", {"No cards yet.", "Connect to Wi-Fi once."});
-            return false;
-        }
-    }
+// Leaves out cards already answered "knew it" here but not yet uploaded.
+void DropKnown(std::vector<cards::Card>* queue) {
     for (const cards::Pending& p : cards::store::LoadPending(SIZE_MAX)) {
         if (!p.good) {
             continue;
@@ -174,7 +149,58 @@ bool OpenSession(std::vector<cards::Card>* queue) {
             }
         }
     }
+}
+
+// Uploads the waiting answers, then fetches a session (an extra one if
+// asked), pairing again once if the key was refused. kOk only with a
+// session body that parsed.
+ApiErr Fetch(bool extra, std::string* raw, std::vector<cards::Card>* queue, time_t* ends_at) {
+    // A refused key that wasn't renewed means no fetch either.
+    if (SyncPending() == ApiErr::kUnauthorized) {
+        return ApiErr::kUnauthorized;
+    }
+    ApiErr e = cards::FetchSession(raw, extra);
+    if (e == ApiErr::kUnauthorized && PairScreen()) {
+        e = cards::FetchSession(raw, extra);
+    }
+    if (e == ApiErr::kOk && !cards::ParseSession(*raw, queue, ends_at)) {
+        e = ApiErr::kOther;
+    }
+    return e;
+}
+
+struct Session {
+    std::vector<cards::Card> queue;
+    bool online = false;  // fetched just now, not the copy saved in flash
+    time_t ends_at = 0;   // end of the study day it is for; 0 if unknown
+};
+
+// Today's cards: fresh from the server when online, else the copy saved in
+// flash. False (after telling the user) when there is nothing to review with.
+bool OpenSession(Session* s) {
+    if (WifiManager::Get().IsConnected()) {
+        WaitForClock();
+        Busy("Getting today's cards...");
+        std::string raw;
+        if (Fetch(false, &raw, &s->queue, &s->ends_at) == ApiErr::kOk) {
+            cards::store::SaveSession(raw);
+            s->online = true;
+        }
+    }
+    if (!s->online) {
+        std::string raw;
+        if (!cards::store::LoadSession(&raw) || !cards::ParseSession(raw, &s->queue, &s->ends_at)) {
+            ui::Message("Cards", {"No cards yet.", "Connect to Wi-Fi once."});
+            return false;
+        }
+    }
+    DropKnown(&s->queue);
     return true;
+}
+
+// The saved copy is from an earlier study day (or doesn't say which).
+bool Stale(const Session& s) {
+    return s.ends_at == 0 || !cards::store::ClockPlausible() || time(nullptr) >= s.ends_at;
 }
 
 // ---------- review screens ----------
@@ -287,7 +313,16 @@ bool Record(const cards::Card& card, bool good) {
     return true;
 }
 
-void RunReview(std::vector<cards::Card> queue) {
+// Sends what was answered so far, if online.
+void SendAnswers() {
+    if (WifiManager::Get().IsConnected()) {
+        Busy("Sending your answers...");
+        SyncPending();
+    }
+}
+
+// False when the user left before the queue emptied.
+bool RunReview(std::vector<cards::Card> queue) {
     bool flipped = false;
     Board::Get().DrainButtons();
     while (!queue.empty()) {
@@ -297,7 +332,8 @@ void RunReview(std::vector<cards::Card> queue) {
         ButtonEvent event;
         ui::WaitButton(&event);
         if (event.action == ButtonAction::kLongPress && event.button == Button::kUp) {
-            return;
+            SendAnswers();
+            return false;
         }
         if (event.action != ButtonAction::kClick) {
             continue;
@@ -320,11 +356,8 @@ void RunReview(std::vector<cards::Card> queue) {
         }
         flipped = false;
     }
-    if (WifiManager::Get().IsConnected()) {
-        Busy("Sending your answers...");
-        SyncPending();
-    }
-    ui::Message("Cards", {"Done for today."});
+    SendAnswers();
+    return true;
 }
 
 }  // namespace
@@ -333,9 +366,39 @@ void RunCardsApp() {
     if (TryConnect() && !cards::Paired() && !PairScreen()) {
         return;
     }
-    std::vector<cards::Card> queue;
-    if (!OpenSession(&queue)) {
+    Session session;
+    if (!OpenSession(&session)) {
         return;
     }
-    RunReview(std::move(queue));
+    if (!RunReview(std::move(session.queue))) {
+        return;
+    }
+    if (!session.online) {
+        // An emptied copy from an earlier day says nothing about today.
+        if (Stale(session)) {
+            ui::Message("Cards", {"Offline.", "Connect to Wi-Fi for today's cards."});
+        } else {
+            ui::Message("Cards", {"Done for today."});
+        }
+        return;
+    }
+    // Extra sessions, as many as wanted: studied cards mixed with new ones.
+    while (ui::Menu("Done for today", {{"Extra session", ""}}, 0, "OK start  hold UP exit") == 0) {
+        Busy("Getting more cards...");
+        std::string raw;
+        std::vector<cards::Card> queue;
+        const ApiErr e = Fetch(true, &raw, &queue, nullptr);
+        if (e != ApiErr::kOk) {
+            ui::Message("Cards", {cards::ErrText(e)});
+            return;
+        }
+        DropKnown(&queue);
+        if (queue.empty()) {
+            ui::Message("Cards", {"No more cards."});
+            return;
+        }
+        if (!RunReview(std::move(queue))) {
+            return;
+        }
+    }
 }

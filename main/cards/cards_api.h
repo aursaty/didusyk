@@ -1,6 +1,7 @@
 #ifndef READER_CARDS_CARDS_API_H_
 #define READER_CARDS_CARDS_API_H_
 
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -36,10 +37,13 @@ ApiErr StartPairing(std::string* code, std::string* poll_token);
 ApiErr PollPairing(const std::string& poll_token);  // kOk once approved (key saved); kPending until then
 
 // GET /api/v1/session; on kOk *raw_body is the response JSON, verbatim.
-ApiErr FetchSession(std::string* raw_body);
+// `extra`: an extra session (studied cards mixed with new ones past the
+// daily quota) instead of today's cards.
+ApiErr FetchSession(std::string* raw_body, bool extra = false);
 // Cards from a session body; false on malformed JSON. Entries without an id
-// or a front are dropped.
-bool ParseSession(const std::string& raw, std::vector<Card>* out);
+// or a front are dropped. *ends_at (optional) gets the end of the study day
+// the cards are for, 0 when the body doesn't say.
+bool ParseSession(const std::string& raw, std::vector<Card>* out, time_t* ends_at = nullptr);
 
 // POST /api/v1/reviews, at most 1000 answers; kOk on any 2xx. The server
 // ignores ids it already has, so resending a batch is safe.
