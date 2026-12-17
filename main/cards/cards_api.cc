@@ -239,6 +239,16 @@ ApiErr FetchSession(std::string* raw_body, bool extra) {
     return e;
 }
 
+ApiErr FetchAhead(int days, std::string* raw_body) {
+    std::string resp;
+    const int code = Request("GET", "/api/v1/session?ahead=" + std::to_string(days), "", true, &resp);
+    const ApiErr e = ToErr(code);
+    if (e == ApiErr::kOk) {
+        *raw_body = std::move(resp);
+    }
+    return e;
+}
+
 ApiErr PostReviews(const std::vector<Pending>& batch) {
     UseSpiramForJson();
     cJSON* req = cJSON_CreateObject();

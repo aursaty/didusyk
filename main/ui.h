@@ -19,6 +19,23 @@ constexpr int kMargin = 12;
 // keeps the clock drawn by DrawClock() current while waiting.
 bool WaitButton(ButtonEvent* event, TickType_t timeout = portMAX_DELAY);
 
+// Untimed waits power off after this long without a key: 20 minutes, unless
+// an IdleMinutes is alive.
+TickType_t IdlePowerOff();
+
+// Changes the idle power-off delay for as long as it lives (an app that is
+// left on for longer, like a tea timer between steeps).
+class IdleMinutes {
+public:
+    explicit IdleMinutes(int minutes);
+    ~IdleMinutes();
+    IdleMinutes(const IdleMinutes&) = delete;
+    IdleMinutes& operator=(const IdleMinutes&) = delete;
+
+private:
+    TickType_t saved_;
+};
+
 // Called before powering off so apps can persist state.
 void SetPowerOffHook(std::function<void()> hook);
 [[noreturn]] void PowerOff();

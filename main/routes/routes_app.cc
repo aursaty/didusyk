@@ -31,6 +31,8 @@ constexpr float kNoBearingOffsetM = 25;  // tighter when the feed has no heading
 constexpr float kMaxHeadingDiff = 75;    // degrees between vehicle and line heading
 constexpr int kMaxEtaSec = 60 * 60;
 constexpr int kShownEtas = 3;
+// The board refreshes itself, so only keys count as use.
+constexpr TickType_t kIdlePowerOff = pdMS_TO_TICKS(30 * 60 * 1000);
 
 struct Vehicle {
     char route[12];
@@ -422,6 +424,7 @@ void RunRoutesApp() {
     int group = now > 1735689600 && local.tm_hour >= 14 ? 1 : 0;
     std::string note;
     bool first = true;
+    TickType_t last_input = xTaskGetTickCount();
     Board::Get().DrainButtons();
 
     while (true) {
@@ -446,8 +449,12 @@ void RunRoutesApp() {
                                         : 10LL * 1000 * 1000;
         ButtonEvent event;
         if (!ui::WaitButton(&event, pdMS_TO_TICKS(std::max<int64_t>(wait_us / 1000, 1000)))) {
+            if (xTaskGetTickCount() - last_input > kIdlePowerOff) {
+                ui::PowerOff();
+            }
             continue;
         }
+        last_input = xTaskGetTickCount();
         if (event.action == ButtonAction::kLongPress && event.button == Button::kUp) {
             return;
         }

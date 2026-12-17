@@ -49,7 +49,7 @@ TickType_t UntilNextMinute() {
     return pdMS_TO_TICKS(60000 - ms_into_minute + 200);
 }
 constexpr int kRowHeight = 26;
-constexpr TickType_t kIdlePowerOff = pdMS_TO_TICKS(20 * 60 * 1000);
+TickType_t g_idle_power_off = pdMS_TO_TICKS(20 * 60 * 1000);
 
 void DrawBattery(Canvas& canvas, int right, int y) {
     const PowerInfo power = Board::Get().ReadPower();
@@ -93,7 +93,7 @@ void DrawWifi(Canvas& canvas, int x, int y) {
 bool WaitButton(ButtonEvent* event, TickType_t timeout) {
     // Untimed waits double as the idle timer: power off after a while.
     const bool untimed = timeout == portMAX_DELAY;
-    const TickType_t limit = untimed ? kIdlePowerOff : timeout;
+    const TickType_t limit = untimed ? g_idle_power_off : timeout;
     const TickType_t start = xTaskGetTickCount();
     while (true) {
         const TickType_t elapsed = xTaskGetTickCount() - start;
@@ -134,6 +134,18 @@ int DrawClock(Canvas& canvas, int x, int y, bool inverted) {
     canvas.Text(x, y, text, FontSize::kSmall, inverted);
     g_clock = {x, y, inverted, true, canvas.generation(), wallclock::Minute()};
     return ClockWidth();
+}
+
+TickType_t IdlePowerOff() {
+    return g_idle_power_off;
+}
+
+IdleMinutes::IdleMinutes(int minutes) : saved_(g_idle_power_off) {
+    g_idle_power_off = static_cast<TickType_t>(minutes) * 60 * configTICK_RATE_HZ;
+}
+
+IdleMinutes::~IdleMinutes() {
+    g_idle_power_off = saved_;
 }
 
 void SetPowerOffHook(std::function<void()> hook) {

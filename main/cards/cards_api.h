@@ -40,6 +40,9 @@ ApiErr PollPairing(const std::string& poll_token);  // kOk once approved (key sa
 // `extra`: an extra session (studied cards mixed with new ones past the
 // daily quota) instead of today's cards.
 ApiErr FetchSession(std::string* raw_body, bool extra = false);
+// GET /api/v1/session?ahead=N: the session forecast for the study day N
+// days after today, as things stand now (kept for offline use).
+ApiErr FetchAhead(int days, std::string* raw_body);
 // Cards from a session body; false on malformed JSON. Entries without an id
 // or a front are dropped. *ends_at (optional) gets the end of the study day
 // the cards are for, 0 when the body doesn't say.

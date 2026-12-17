@@ -14,6 +14,9 @@ namespace {
 
 using cards::ApiErr;
 
+// Answers reached the server since the offline forecast was last refreshed.
+bool g_uploaded = false;
+
 void Busy(const char* line) {
     ui::Message("Cards", {line}, false);
 }
@@ -118,6 +121,7 @@ ApiErr UploadPending() {
                 known.push_back(p.card_id);
             }
         }
+        g_uploaded = true;
         // If the session can't be rewritten keep the batch: it is re-sent
         // later (the server ignores known ids) instead of "knew it" cards
         // coming back offline with nothing to filter them.
@@ -175,8 +179,25 @@ struct Session {
     time_t ends_at = 0;   // end of the study day it is for; 0 if unknown
 };
 
+// The saved copy is from an earlier study day (or doesn't say which).
+bool Stale(const Session& s) {
+    return s.ends_at == 0 || !cards::store::ClockPlausible() || time(nullptr) >= s.ends_at;
+}
+
+// Local midnight ending today: the study day the server would give.
+time_t EndOfToday() {
+    const time_t now = time(nullptr);
+    tm t;
+    localtime_r(&now, &t);
+    t.tm_hour = t.tm_min = t.tm_sec = 0;
+    t.tm_mday += 1;
+    t.tm_isdst = -1;
+    return mktime(&t);
+}
+
 // Today's cards: fresh from the server when online, else the copy saved in
-// flash. False (after telling the user) when there is nothing to review with.
+// flash, or offline on a new day, the next forecast day. False (after
+// telling the user) when there is nothing to review with.
 bool OpenSession(Session* s) {
     if (WifiManager::Get().IsConnected()) {
         WaitForClock();
@@ -189,7 +210,15 @@ bool OpenSession(Session* s) {
     }
     if (!s->online) {
         std::string raw;
-        if (!cards::store::LoadSession(&raw) || !cards::ParseSession(raw, &s->queue, &s->ends_at)) {
+        bool saved = cards::store::LoadSession(&raw) &&
+                     cards::ParseSession(raw, &s->queue, &s->ends_at);
+        // Each new study day offline uses up one forecast day.
+        if ((!saved || Stale(*s)) && cards::store::ClockPlausible() &&
+            cards::store::PromoteAhead(EndOfToday())) {
+            saved = cards::store::LoadSession(&raw) &&
+                    cards::ParseSession(raw, &s->queue, &s->ends_at);
+        }
+        if (!saved) {
             ui::Message("Cards", {"No cards yet.", "Connect to Wi-Fi once."});
             return false;
         }
@@ -198,9 +227,43 @@ bool OpenSession(Session* s) {
     return true;
 }
 
-// The saved copy is from an earlier study day (or doesn't say which).
-bool Stale(const Session& s) {
-    return s.ends_at == 0 || !cards::store::ClockPlausible() || time(nullptr) >= s.ends_at;
+// The forecast covers all the days after `today_ends`, made since the last
+// answers were sent.
+bool AheadCurrent(time_t today_ends) {
+    if (g_uploaded || cards::store::AheadLeft() < cards::store::kAheadDays) {
+        return false;
+    }
+    std::string raw;
+    std::vector<cards::Card> unused;
+    time_t ends_at = 0;
+    return cards::store::LoadNextAhead(&raw) && cards::ParseSession(raw, &unused, &ends_at) &&
+           ends_at > today_ends;
+}
+
+// Online: fetches the forecast for the next study days, so the app keeps
+// working that many days without Wi-Fi.
+void KeepForOffline(time_t today_ends) {
+    if (!WifiManager::Get().IsConnected() || !cards::Paired() || AheadCurrent(today_ends)) {
+        return;
+    }
+    Busy("Saving cards for offline...");
+    time_t previous = today_ends;
+    for (int day = 1; day <= cards::store::kAheadDays; ++day) {
+        std::string raw;
+        std::vector<cards::Card> unused;
+        time_t ends_at = 0;
+        // Each day must end after the one before: a server that doesn't know
+        // ?ahead sends today's session.
+        if (cards::FetchAhead(day, &raw) != ApiErr::kOk ||
+            !cards::ParseSession(raw, &unused, &ends_at) || ends_at <= previous ||
+            !cards::store::StageAhead(day, raw)) {
+            return;
+        }
+        previous = ends_at;
+    }
+    if (cards::store::CommitAhead()) {
+        g_uploaded = false;
+    }
 }
 
 // ---------- review screens ----------
@@ -370,7 +433,11 @@ void RunCardsApp() {
     if (!OpenSession(&session)) {
         return;
     }
-    if (!RunReview(std::move(session.queue))) {
+    const bool finished = RunReview(std::move(session.queue));
+    if (session.online) {
+        KeepForOffline(session.ends_at);
+    }
+    if (!finished) {
         return;
     }
     if (!session.online) {
@@ -397,7 +464,9 @@ void RunCardsApp() {
             ui::Message("Cards", {"No more cards."});
             return;
         }
-        if (!RunReview(std::move(queue))) {
+        const bool more = RunReview(std::move(queue));
+        KeepForOffline(session.ends_at);
+        if (!more) {
             return;
         }
     }

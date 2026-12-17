@@ -23,7 +23,7 @@ namespace {
 using tea::ApiErr;
 using tea::TeaInfo;
 
-constexpr TickType_t kIdlePowerOff = pdMS_TO_TICKS(20 * 60 * 1000);
+constexpr int kIdleMinutes = 90;  // a session can idle long between steeps
 constexpr int64_t kCacheTtlUs = 10LL * 60 * 1000 * 1000;
 constexpr char kDegree[] = "\xB0";  // Windows-1251 degree sign
 
@@ -665,7 +665,7 @@ void TimerScreen(const TeaInfo& tea) {
         if (!ui::WaitButton(&event, std::max<TickType_t>(wait, 1))) {
             // No auto power-off while a steep runs or is paused.
             if ((s.phase == Phase::Ready || s.phase == Phase::Done) &&
-                xTaskGetTickCount() - last_input > kIdlePowerOff) {
+                xTaskGetTickCount() - last_input > ui::IdlePowerOff()) {
                 ui::PowerOff();
             }
             continue;
@@ -1053,6 +1053,7 @@ bool ByNumberScreen() {
 }  // namespace
 
 void RunTeaApp() {
+    const ui::IdleMinutes idle(kIdleMinutes);
     sound::Init();
     sound::SetVolume(tea::Volume());
     sound::Play(sound::Sfx::kStartup);
