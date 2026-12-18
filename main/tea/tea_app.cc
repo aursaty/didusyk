@@ -342,11 +342,9 @@ bool CollectionScreen() {
 // Wi-Fi, pairing and collection; false if the user backed out.
 bool EnsureReady() {
     WifiManager& wifi = WifiManager::Get();
-    if (!wifi.IsConnected() && !wifi.SavedSsid().empty()) {
+    if (!wifi.IsConnected() && wifi.HasSaved()) {
         Busy("Tea timer", "Connecting to Wi-Fi...");
-        for (int i = 0; i < 100 && !wifi.IsConnected(); ++i) {
-            vTaskDelay(pdMS_TO_TICKS(100));
-        }
+        wifi.ConnectSaved(10000);
     }
     if (!wifi.IsConnected()) {
         if (!ui::Confirm("Tea timer", "No Wi-Fi. Open Wi-Fi settings?")) {

@@ -357,7 +357,6 @@ constexpr char kArrow[] = "\xBB";  // » in Windows-1251
 void Draw(const Feed& feed, int group, const char* note) {
     Canvas& canvas = Display::Get().canvas();
     canvas.Clear();
-    const routes::Group& g = routes::kGroups[group];
     ui::DrawHeader(canvas, group == 0 ? "Routes: to office" : "Routes: to home");
 
     auto fit = [](std::string s, int width) {
@@ -367,9 +366,14 @@ void Draw(const Feed& feed, int group, const char* note) {
         return s;
     };
     const int width = Canvas::kWidth - 2 * ui::kMargin;
-    canvas.Text(ui::kMargin, ui::kHeaderHeight + 4, fit(g.from, width).c_str());
-    canvas.Text(ui::kMargin, ui::kHeaderHeight + 22,
-                fit(std::string(kArrow) + " " + g.to, width).c_str());
+    // The stops keep their lines (as in the first group, home above office);
+    // the arrow marks the destination.
+    const routes::Group& g0 = routes::kGroups[0];
+    const int indent = Canvas::TextWidth(kArrow) + Canvas::TextWidth(" ");
+    const int arrow_y = ui::kHeaderHeight + (group == 0 ? 22 : 4);
+    canvas.Text(ui::kMargin, arrow_y, kArrow);
+    canvas.Text(ui::kMargin + indent, ui::kHeaderHeight + 4, fit(g0.from, width - indent).c_str());
+    canvas.Text(ui::kMargin + indent, ui::kHeaderHeight + 22, fit(g0.to, width - indent).c_str());
     canvas.HLine(ui::kMargin, ui::kHeaderHeight + 42, width);
 
     const int top = ui::kHeaderHeight + 48;

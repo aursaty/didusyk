@@ -76,11 +76,9 @@ bool PairScreen() {
 // Waits for the saved Wi-Fi to come up (no prompt: Cards works offline).
 bool TryConnect() {
     WifiManager& wifi = WifiManager::Get();
-    if (!wifi.IsConnected() && !wifi.SavedSsid().empty()) {
+    if (!wifi.IsConnected() && wifi.HasSaved()) {
         Busy("Connecting to Wi-Fi...");
-        for (int i = 0; i < 100 && !wifi.IsConnected(); ++i) {
-            vTaskDelay(pdMS_TO_TICKS(100));
-        }
+        wifi.ConnectSaved(10000);
     }
     return wifi.IsConnected();
 }
