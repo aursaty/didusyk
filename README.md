@@ -68,7 +68,7 @@ turns the device on again (it is the hardware power key).
 | Home | previous tile | next tile | open | |
 | Keyboard | previous key | next key | type key | next row |
 | Kalaha | pit to the left | pit to the right | sow | menu (new game, numbers, settings) |
-| Tea timer | previous steep | next steep | start / pause / next | restart, do the last one, end |
+| Tea timer | next steep | previous steep | start / pause / next | restart, do the last one, end |
 | Tea by number | digit +1 | digit -1 | next digit / find | find |
 | Rating | +0.5 | -0.5 | save | |
 | Cards (front) | | | flip | |

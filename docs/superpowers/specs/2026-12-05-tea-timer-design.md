@@ -91,7 +91,7 @@ Taken from the Cardputer flow, adapted to 3 buttons. Every screen uses `ui::Draw
 8. **Ready**: large type icon (left), title, type label (+ GABA mark), water °C, leaf g, steep 1 time, planned steeps. OK = start.
 9. **Timer**: title, `Steep 3 / 8` (or `Steep 10 · extra`), large MM:SS countdown, progress bar, this steep's seconds and °C, LAST marker, status line (Ready / Steeping / Paused / Pour now / Session done).
    - click OK: start / pause / resume; after a steep ends, go to the next steep (OK does it at once; otherwise it happens by itself 10 s after the chime, left ready to start).
-   - click UP / DOWN: previous / next steep.
+   - click UP / DOWN: next / previous steep.
    - hold OK: a small menu with Restart steep · Do the last one (only if `overrides.last`) · End session.
    - hold UP: back = End session → Rate.
    - Sounds exactly as on the Cardputer: Tick/Tock for the last 5 s, Done chime (or SessionDone after the last one), Next/Prev blips on step change.

@@ -690,9 +690,9 @@ void TimerScreen(const TeaInfo& tea) {
             if (event.button == Button::kOk) {
                 s.enter(NowMs());
             } else if (event.button == Button::kUp) {
-                s.goTo(s.step - 1);
-            } else {
                 s.goTo(s.step + 1);
+            } else {
+                s.goTo(s.step - 1);
             }
         } else if (event.action == ButtonAction::kLongPress) {
             if (event.button == Button::kUp) {
