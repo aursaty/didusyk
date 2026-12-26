@@ -24,6 +24,7 @@ using tea::ApiErr;
 using tea::TeaInfo;
 
 constexpr int kIdleMinutes = 90;  // a session can idle long between steeps
+constexpr int32_t kAutoNextMs = 10 * 1000;  // after a steep ends, move on to the next
 constexpr int64_t kCacheTtlUs = 10LL * 60 * 1000 * 1000;
 constexpr char kDegree[] = "\xB0";  // Windows-1251 degree sign
 
@@ -617,6 +618,7 @@ void TimerScreen(const TeaInfo& tea) {
     Session s(tea.timing);
     Alarms alarms;
     uint32_t done_at = 0;
+    uint32_t pour_at = 0;  // when the current steep ended
     TickType_t last_input = xTaskGetTickCount();
     Refresh refresh = Refresh::kFull;
     int drawn_sec = -1;
@@ -631,12 +633,20 @@ void TimerScreen(const TeaInfo& tea) {
             refresh = Refresh::kFull;  // clears ghosting at the end of every steep
             if (s.phase == Phase::SessionDone) {
                 done_at = now;
+            } else {
+                pour_at = now;
             }
         }
         // The chime rings on over the rating screen.
         if (done_at != 0 && now - done_at > 1500) {
             alarms.Stop();
             return RateScreen(tea);
+        }
+        // Tea poured: the next steep comes up by itself, ready to start with OK.
+        if (s.phase == Phase::Done && static_cast<int32_t>(now - pour_at) >= kAutoNextMs) {
+            s.enter(now);
+            sound::Play(sound::Sfx::kNextSteep);
+            alarms.Arm(s, now);
         }
         const int sec = s.displaySec(now);
         if (refresh != Refresh::kFast || sec != drawn_sec || s.step != drawn_step ||
@@ -658,6 +668,9 @@ void TimerScreen(const TeaInfo& tea) {
             wait = pdMS_TO_TICKS(left <= 0 ? 1 : (left - 1) % 1000 + 1);
         } else if (done_at != 0) {
             wait = pdMS_TO_TICKS(200);
+        } else if (s.phase == Phase::Done) {
+            const int32_t until = kAutoNextMs - static_cast<int32_t>(now - pour_at);
+            wait = pdMS_TO_TICKS(std::clamp<int32_t>(until, 1, 1000));
         }
         ButtonEvent event;
         if (!ui::WaitButton(&event, std::max<TickType_t>(wait, 1))) {

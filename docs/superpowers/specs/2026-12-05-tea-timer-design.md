@@ -90,7 +90,7 @@ Taken from the Cardputer flow, adapted to 3 buttons. Every screen uses `ui::Draw
 7. **By number**: digit picker. Shows `#  0 1 2`. Digit by digit: UP/DOWN change the current digit, OK moves to the next digit, OK on the last confirms (leading zeros ignored). Start the picker at the highest tea number in the cached collection, if one is cached, so the digit count is right. Clicks only; hold UP = back. Then `GET .../teas/by-number/{n}`. On 404: "No tea #n".
 8. **Ready**: large type icon (left), title, type label (+ GABA mark), water °C, leaf g, steep 1 time, planned steeps. OK = start.
 9. **Timer**: title, `Steep 3 / 8` (or `Steep 10 · extra`), large MM:SS countdown, progress bar, this steep's seconds and °C, LAST marker, status line (Ready / Steeping / Paused / Pour now / Session done).
-   - click OK: start / pause / resume; after a steep ends, go to the next steep.
+   - click OK: start / pause / resume; after a steep ends, go to the next steep (OK does it at once; otherwise it happens by itself 10 s after the chime, left ready to start).
    - click UP / DOWN: previous / next steep.
    - hold OK: a small menu with Restart steep · Do the last one (only if `overrides.last`) · End session.
    - hold UP: back = End session → Rate.
